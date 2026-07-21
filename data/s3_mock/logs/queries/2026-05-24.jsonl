@@ -1,0 +1,2 @@
+{"question": "استخراج جواز السفر", "refined_q": "شروط استخراج جواز السفر ومتطلباته", "intent": "gov_service", "location": null, "strategy": "hyde", "latency_ms": 39206, "confidence": 1.0, "sources_count": 3, "is_fallback": false, "ts": 1779621260.512929}
+{"question": "عمري 20 عاما هلي ينفع استخراج جواز السفر", "refined_q": "شروط استخراج جواز السفر للشباب ومتطلباته", "intent": "personal_case", "location": null, "strategy": "step_back", "latency_ms": 33234, "confidence": 1.0, "sources_count": 3, "is_fallback": false, "ts": 1779621329.9359243}

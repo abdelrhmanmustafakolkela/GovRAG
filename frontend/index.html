@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بوابة الخدمات الحكومية الذكية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ─── Design tokens ─── */
+    :root {
+      --bg:        #0b0f1a;
+      --surface:   #111827;
+      --surface2:  #1a2235;
+      --border:    #1e2d45;
+      --gold:      #c9a84c;
+      --gold-dim:  #8a6e2f;
+      --teal:      #2dd4bf;
+      --teal-dim:  #134e4a;
+      --text:      #e8edf5;
+      --text-muted:#7a8ba0;
+      --user-bubble: #1e3a5f;
+      --bot-bubble:  #131f2e;
+      --radius:    14px;
+      --font-main: 'Cairo', sans-serif;
+      --font-body: 'Tajawal', sans-serif;
+      --danger:    #f87171;
+      --warn:      #f59e0b;
+      --success:   #2dd4bf;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      overflow: hidden;
+    }
+
+    /* ─── Layout ─── */
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      height: 100dvh;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* ─── Header ─── */
+    header {
+      padding: 18px 0 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-ring {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      border: 2px solid var(--gold);
+      display: grid; place-items: center;
+      background: radial-gradient(circle at 40% 40%, #1e2d45, #0b0f1a);
+      box-shadow: 0 0 18px rgba(201,168,76,.25);
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .header-text h1 {
+      font-family: var(--font-main);
+      font-weight: 900;
+      font-size: clamp(15px, 3vw, 20px);
+      color: var(--gold);
+      line-height: 1.2;
+    }
+    .header-text p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      margin-right: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--teal);
+      box-shadow: 0 0 8px var(--teal);
+      animation: pulse 2.4s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: .5; transform: scale(.75); }
+    }
+
+    .clear-btn {
+      font-family: var(--font-body);
+      font-size: 12px;
+      color: var(--text-muted);
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: color .2s, border-color .2s;
+    }
+    .clear-btn:hover { color: var(--danger); border-color: var(--danger); }
+
+    /* ─── Messages ─── */
+    .messages {
+      overflow-y: auto;
+      padding: 20px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scroll-behavior: smooth;
+    }
+    .messages::-webkit-scrollbar { width: 4px; }
+    .messages::-webkit-scrollbar-track { background: transparent; }
+    .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* ─── Message rows ─── */
+    .msg-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      animation: fadeUp .3s ease both;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-row.user { flex-direction: row-reverse; }
+
+    .avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .avatar.bot  { background: linear-gradient(135deg, #1e2d45, #0d1b2a); border: 1px solid var(--gold-dim); }
+    .avatar.user { background: var(--user-bubble); border: 1px solid #2a4a7a; }
+
+    .bubble {
+      max-width: min(75%, 580px);
+      padding: 13px 17px;
+      border-radius: var(--radius);
+      line-height: 1.8;
+      font-size: 14.5px;
+      word-break: break-word;
+    }
+    .bubble.bot {
+      background: var(--bot-bubble);
+      border: 1px solid var(--border);
+      border-bottom-right-radius: 4px;
+      color: var(--text);
+    }
+    .bubble.user {
+      background: var(--user-bubble);
+      border: 1px solid #2a4a7a;
+      border-bottom-left-radius: 4px;
+      color: #c8dcf5;
+      white-space: pre-wrap;
+    }
+
+    /* ─── Markdown rendering inside bot bubble ─── */
+    .bubble.bot strong  { color: var(--gold); font-weight: 700; }
+    .bubble.bot em      { color: var(--teal); font-style: normal; }
+    .bubble.bot ol,
+    .bubble.bot ul      { padding-right: 20px; margin: 8px 0; }
+    .bubble.bot li      { margin-bottom: 5px; line-height: 1.7; }
+    .bubble.bot ol      { list-style: arabic-indic inside; }
+    .bubble.bot ul      { list-style: disc inside; }
+    .bubble.bot h3      { font-size: 15px; color: var(--gold); margin: 10px 0 4px; font-family: var(--font-main); }
+    .bubble.bot p       { margin-bottom: 8px; }
+    .bubble.bot p:last-child { margin-bottom: 0; }
+    .bubble.bot code    {
+      background: rgba(255,255,255,.07);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 13px;
+      direction: ltr;
+      display: inline-block;
+    }
+    .bubble.bot hr      { border: none; border-top: 1px solid var(--border); margin: 10px 0; }
+
+    /* source pills */
+    .sources {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .source-pill {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid var(--teal-dim);
+      color: var(--teal);
+      background: rgba(45,212,191,.06);
+      display: flex; align-items: center; gap: 5px;
+      cursor: pointer;
+      transition: background .2s, border-color .2s;
+    }
+    .source-pill:hover {
+      background: rgba(45,212,191,.13);
+      border-color: var(--teal);
+    }
+    .source-pill .score {
+      font-size: 10px;
+      opacity: .7;
+      background: var(--teal-dim);
+      padding: 1px 5px;
+      border-radius: 10px;
+    }
+
+    /* latency */
+    .meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+    }
+    .meta span { display: flex; align-items: center; gap: 4px; }
+
+    /* ─── Typing indicator ─── */
+    .typing .bubble {
+      padding: 14px 18px;
+      display: flex; gap: 5px; align-items: center;
+    }
+    .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--gold-dim);
+      animation: bounce 1.2s ease-in-out infinite;
+    }
+    .dot:nth-child(2) { animation-delay: .2s; }
+    .dot:nth-child(3) { animation-delay: .4s; }
+    @keyframes bounce {
+      0%,60%,100% { transform: translateY(0); }
+      30%          { transform: translateY(-6px); background: var(--gold); }
+    }
+
+    /* ─── Quick chips ─── */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 4px 0 12px;
+    }
+    .chip {
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      padding: 7px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: border-color .2s, color .2s, background .2s;
+      white-space: nowrap;
+    }
+    .chip:hover {
+      border-color: var(--gold-dim);
+      color: var(--gold);
+      background: rgba(201,168,76,.07);
+    }
+
+    /* ─── Input bar ─── */
+    .input-bar {
+      padding: 14px 0 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ─── Location + top_k bar ─── */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .filter-bar label {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .filter-bar select,
+    .filter-bar input[type=number] {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: calc(var(--radius) - 4px);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 13px;
+      padding: 6px 10px;
+      outline: none;
+      cursor: pointer;
+      transition: border-color .2s;
+      direction: rtl;
+    }
+    .filter-bar select { flex: 1; }
+    .filter-bar input[type=number] { width: 64px; text-align: center; }
+    .filter-bar select:focus,
+    .filter-bar input[type=number]:focus {
+      border-color: var(--gold-dim);
+      box-shadow: 0 0 0 3px rgba(201,168,76,.1);
+    }
+
+    .input-wrap {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .input-wrap:focus-within {
+      border-color: var(--gold-dim);
+      box-shadow: 0 0 0 3px rgba(201,168,76,.1);
+    }
+
+    textarea {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: none;
+      font-family: var(--font-body);
+      font-size: 14.5px;
+      color: var(--text);
+      line-height: 1.6;
+      max-height: 120px;
+      min-height: 22px;
+    }
+    textarea::placeholder { color: var(--text-muted); }
+
+    .send-btn {
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, var(--gold), #a07830);
+      color: #0b0f1a;
+      font-size: 16px;
+      cursor: pointer;
+      display: grid; place-items: center;
+      flex-shrink: 0;
+      transition: opacity .2s, transform .15s;
+    }
+    .send-btn:hover:not(:disabled) { opacity: .85; transform: scale(1.05); }
+    .send-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+    /* ─── Welcome card ─── */
+    .welcome {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 22px;
+      text-align: center;
+      animation: fadeUp .4s ease both;
+    }
+    .welcome .icon { font-size: 36px; margin-bottom: 10px; }
+    .welcome h2 {
+      font-family: var(--font-main);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+    .welcome p { font-size: 13px; color: var(--text-muted); line-height: 1.8; }
+
+    /* ─── Error banner ─── */
+    .error-banner {
+      font-size: 13px;
+      color: var(--danger);
+      background: rgba(248,113,113,.08);
+      border: 1px solid rgba(248,113,113,.25);
+      border-radius: 10px;
+      padding: 10px 14px;
+      text-align: center;
+    }
+
+    /* ─── Bot content wrapper ─── */
+    .bot-content { display: flex; flex-direction: column; gap: 6px; max-width: min(75%, 580px); }
+
+    /* ─── Confidence bar ─── */
+    .conf-block {
+      background: rgba(255,255,255,.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+    .conf-header {
+      display: flex; align-items: center; gap: 6px; margin-bottom: 6px;
+    }
+    .conf-icon  { font-size: 13px; }
+    .conf-title { color: var(--text-muted); flex: 1; }
+    .conf-pct   { font-weight: 700; font-size: 13px; }
+    .conf-track {
+      height: 5px; border-radius: 4px;
+      background: var(--surface2);
+      overflow: hidden;
+    }
+    .conf-fill {
+      height: 100%; border-radius: 4px;
+      transition: width .6s ease;
+    }
+
+    /* ─── Fallback warning ─── */
+    .fallback-warn {
+      font-size: 12px;
+      color: var(--warn);
+      background: rgba(245,158,11,.07);
+      border: 1px solid rgba(245,158,11,.25);
+      border-radius: 8px;
+      padding: 7px 12px;
+    }
+
+    /* ─── Refined question ─── */
+    .refined-q {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: rgba(255,255,255,.02);
+      border-right: 2px solid var(--teal-dim);
+      padding: 5px 10px;
+      border-radius: 0 6px 6px 0;
+    }
+    .refined-q em { color: var(--teal); font-style: normal; }
+
+    /* ─── Service detail modal ─── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.65);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 999;
+      padding: 20px;
+      animation: fadeIn .2s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      max-width: 480px;
+      width: 100%;
+      max-height: 80vh;
+      overflow-y: auto;
+      animation: slideUp .25s ease;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .modal-header {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 18px;
+    }
+    .modal-header h2 {
+      font-family: var(--font-main);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--gold);
+      flex: 1;
+      line-height: 1.3;
+    }
+    .modal-close {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 8px;
+      width: 30px; height: 30px;
+      cursor: pointer;
+      font-size: 16px;
+      display: grid; place-items: center;
+      flex-shrink: 0;
+      transition: color .2s, border-color .2s;
+    }
+    .modal-close:hover { color: var(--danger); border-color: var(--danger); }
+
+    .modal-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid rgba(30,45,69,.5);
+      font-size: 13.5px;
+    }
+    .modal-row:last-child { border-bottom: none; }
+    .modal-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+    .modal-label { color: var(--text-muted); min-width: 80px; flex-shrink: 0; }
+    .modal-value { color: var(--text); flex: 1; line-height: 1.6; }
+    .modal-value a {
+      color: var(--teal);
+      text-decoration: none;
+    }
+    .modal-value a:hover { text-decoration: underline; }
+    .modal-tag {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 12px;
+      background: rgba(45,212,191,.1);
+      border: 1px solid var(--teal-dim);
+      color: var(--teal);
+      margin: 2px 2px 2px 0;
+    }
+
+    /* ─── Responsive ─── */
+    @media (max-width: 480px) {
+      .bubble { font-size: 13.5px; }
+      .chip   { font-size: 12px; }
+      .filter-bar { gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header>
+    <div class="logo-ring">🏛️</div>
+    <div class="header-text">
+      <h1>بوابة الخدمات الحكومية الذكية</h1>
+      <p>مساعدك الذكي لإجراءات الخدمات الحكومية المصرية</p>
+    </div>
+    <div class="header-actions">
+      <div class="status-dot" id="status-dot" title="النظام يعمل"></div>
+      <button class="clear-btn" onclick="clearChat()" title="مسح المحادثة">🗑️ مسح</button>
+    </div>
+  </header>
+
+  <!-- Messages -->
+  <div class="messages" id="messages">
+
+    <!-- Welcome card -->
+    <div class="welcome" id="welcome-card">
+      <div class="icon">🏛️</div>
+      <h2>أهلاً بك في المساعد الحكومي الذكي</h2>
+      <p>اسألني عن أي خدمة حكومية — الأوراق المطلوبة،<br>الرسوم، المدة، وكيفية التقديم أونلاين.</p>
+    </div>
+
+    <!-- Quick chips -->
+    <div class="chips" id="chips">
+      <button class="chip" onclick="sendChip(this)">🪪 تجديد بطاقة الرقم القومي</button>
+      <button class="chip" onclick="sendChip(this)">✈️ استخراج جواز السفر</button>
+      <button class="chip" onclick="sendChip(this)">🚗 تجديد رخصة القيادة</button>
+      <button class="chip" onclick="sendChip(this)">🏠 تصريح بناء</button>
+      <button class="chip" onclick="sendChip(this)">📋 سجل تجاري</button>
+      <button class="chip" onclick="sendChip(this)">🛒 بطاقة التموين</button>
+    </div>
+
+  </div><!-- /messages -->
+
+  <!-- Input bar -->
+  <div class="input-bar">
+
+    <!-- Filters: location + top_k -->
+    <div class="filter-bar">
+      <label for="location-select">📍</label>
+      <select id="location-select" title="فلتر المحافظة">
+        <option value="">كل مصر</option>
+        <option>القاهرة</option>
+        <option>الجيزة</option>
+        <option>الإسكندرية</option>
+        <option>الشرقية</option>
+        <option>الدقهلية</option>
+        <option>البحيرة</option>
+        <option>المنوفية</option>
+        <option>الغربية</option>
+        <option>القليوبية</option>
+        <option>الفيوم</option>
+        <option>بني سويف</option>
+        <option>المنيا</option>
+        <option>أسيوط</option>
+        <option>سوهاج</option>
+        <option>قنا</option>
+        <option>الأقصر</option>
+        <option>أسوان</option>
+        <option>البحر الأحمر</option>
+        <option>الوادي الجديد</option>
+        <option>مطروح</option>
+        <option>شمال سيناء</option>
+        <option>جنوب سيناء</option>
+        <option>بورسعيد</option>
+        <option>الإسماعيلية</option>
+        <option>السويس</option>
+        <option>كفر الشيخ</option>
+        <option>دمياط</option>
+        <option>رشيد</option>
+        <option>طنطا</option>
+        <option>الزقازيق</option>
+      </select>
+      <label for="topk-input">🔍 نتائج:</label>
+      <input type="number" id="topk-input" min="1" max="10" value="3" title="عدد النتائج" />
+    </div>
+
+    <div class="input-wrap">
+      <textarea
+        id="input"
+        placeholder="اكتب سؤالك عن أي خدمة حكومية…"
+        rows="1"
+        onkeydown="handleKey(event)"
+        oninput="autoResize(this)"
+      ></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendMessage()" title="إرسال (Enter)">
+        ➤
+      </button>
+    </div>
+
+  </div>
+
+</div><!-- /app -->
+
+<!-- Service detail modal -->
+<div class="modal-overlay" id="modal-overlay" style="display:none" onclick="closeModal(event)">
+  <div class="modal" id="modal-content">
+    <div class="modal-header">
+      <h2 id="modal-title">تفاصيل الخدمة</h2>
+      <button class="modal-close" onclick="closeModalDirect()">✕</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+  /* ─── State ─── */
+  const API_BASE   = "";
+  const messagesEl = document.getElementById("messages");
+  const inputEl    = document.getElementById("input");
+  const locationEl = document.getElementById("location-select");
+  const topkEl     = document.getElementById("topk-input");
+  const sendBtn    = document.getElementById("send-btn");
+  const chipsEl    = document.getElementById("chips");
+  const welcomeEl  = document.getElementById("welcome-card");
+  const statusDot  = document.getElementById("status-dot");
+
+  let firstMessage = true;
+  let busy = false;
+
+  /* ─── Helpers ─── */
+  function autoResize(el) {
+    el.style.height = "auto";
+    el.style.height = Math.min(el.scrollHeight, 120) + "px";
+  }
+
+  function scrollBottom() {
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function handleKey(e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  }
+
+  function sendChip(btn) {
+    const text = btn.textContent.replace(/^[^\u0600-\u06FF]+/, "").trim();
+    inputEl.value = text;
+    sendMessage();
+  }
+
+  function clearChat() {
+    messagesEl.innerHTML = "";
+    firstMessage = true;
+    const wc = document.createElement("div");
+    wc.className = "welcome"; wc.id = "welcome-card";
+    wc.innerHTML = `<div class="icon">🏛️</div><h2>أهلاً بك في المساعد الحكومي الذكي</h2><p>اسألني عن أي خدمة حكومية.</p>`;
+    const ch = document.createElement("div");
+    ch.className = "chips"; ch.id = "chips";
+    ch.innerHTML = `
+      <button class="chip" onclick="sendChip(this)">🪪 تجديد بطاقة الرقم القومي</button>
+      <button class="chip" onclick="sendChip(this)">✈️ استخراج جواز السفر</button>
+      <button class="chip" onclick="sendChip(this)">🚗 تجديد رخصة القيادة</button>
+      <button class="chip" onclick="sendChip(this)">🏠 تصريح بناء</button>
+      <button class="chip" onclick="sendChip(this)">📋 سجل تجاري</button>`;
+    messagesEl.appendChild(wc);
+    messagesEl.appendChild(ch);
+  }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;");
+  }
+
+  /* ─── Simple Markdown → HTML renderer ─── */
+  function renderMarkdown(text) {
+    if (!text) return "";
+    let html = escHtml(text);
+    // headers
+    html = html.replace(/^### (.+)$/gm, "<h3>$1</h3>");
+    html = html.replace(/^## (.+)$/gm,  "<h3>$1</h3>");
+    // bold
+    html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+    html = html.replace(/\*(.+?)\*/g,     "<em>$1</em>");
+    // numbered list — Arabic ordinals support
+    html = html.replace(/^(\d+)\.\s+(.+)$/gm, "<li>$2</li>");
+    // bullet list
+    html = html.replace(/^[-•]\s+(.+)$/gm, "<li>$1</li>");
+    // wrap consecutive <li> in <ol> or <ul>
+    html = html.replace(/(<li>.+<\/li>\n?)+/g, (m) => {
+      // numbered if first char is a digit in original (heuristic: already converted)
+      return "<ol>" + m + "</ol>";
+    });
+    // horizontal rule
+    html = html.replace(/^---$/gm, "<hr>");
+    // line breaks → paragraphs (split by double newline)
+    html = html.split(/\n{2,}/).map(p => {
+      p = p.trim();
+      if (!p || p.startsWith("<")) return p;
+      return "<p>" + p.replace(/\n/g, "<br>") + "</p>";
+    }).join("");
+    return html;
+  }
+
+  /* ─── Render bubbles ─── */
+  function appendUserBubble(text) {
+    const row = document.createElement("div");
+    row.className = "msg-row user";
+    row.innerHTML = `
+      <div class="bubble user">${escHtml(text)}</div>
+      <div class="avatar user">👤</div>`;
+    messagesEl.appendChild(row);
+    scrollBottom();
+  }
+
+  function appendTyping() {
+    const row = document.createElement("div");
+    row.className = "msg-row typing";
+    row.id = "typing";
+    row.innerHTML = `
+      <div class="avatar bot">🏛️</div>
+      <div class="bubble bot"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>`;
+    messagesEl.appendChild(row);
+    scrollBottom();
+  }
+
+  function removeTyping() {
+    document.getElementById("typing")?.remove();
+  }
+
+  function confidenceLabel(score) {
+    if (score >= 0.80) return { text: "دقة عالية",   color: "#2dd4bf", icon: "✅" };
+    if (score >= 0.55) return { text: "دقة متوسطة", color: "#f59e0b", icon: "⚠️" };
+    return                     { text: "دقة منخفضة", color: "#f87171", icon: "❌" };
+  }
+
+  function intentLabel(intent) {
+    const map = {
+      "gov_service":    "خدمة حكومية",
+      "general_info":   "استفسار عام",
+      "personal_case":  "حالة شخصية",
+      "location_query": "استفسار موقع",
+      "procedure":      "إجراء",
+      "eligibility":    "أهلية",
+      "unrelated":      "غير مرتبط",
+    };
+    return map[intent] || intent || "—";
+  }
+
+  function appendBotBubble(data) {
+    // ── Answer (markdown rendered) ──
+    const answerHtml = renderMarkdown(data.answer);
+
+    // ── Source pills (clickable) ──
+    const sources = (data.sources || []).map((s, i) => {
+      const score = data.similarity_scores?.[i] ?? "";
+      return `<div class="source-pill" onclick='showServiceModal(${JSON.stringify(s)})'>
+        📁 ${escHtml(s.service_name || "")}
+        ${score ? `<span class="score">${Math.round(score * 100)}%</span>` : ""}
+      </div>`;
+    }).join("");
+
+    // ── Confidence bar ──
+    let confidenceHtml = "";
+    if (data.confidence_score !== undefined && data.confidence_score !== null) {
+      const pct   = Math.round(data.confidence_score * 100);
+      const lbl   = confidenceLabel(data.confidence_score);
+      confidenceHtml = `
+        <div class="conf-block">
+          <div class="conf-header">
+            <span class="conf-icon">${lbl.icon}</span>
+            <span class="conf-title">${lbl.text}</span>
+            <span class="conf-pct" style="color:${lbl.color}">${pct}%</span>
+          </div>
+          <div class="conf-track">
+            <div class="conf-fill" style="width:${Math.max(4,pct)}%;background:${lbl.color}"></div>
+          </div>
+        </div>`;
+    }
+
+    // ── Fallback warning ──
+    const fallbackHtml = data.is_fallback
+      ? `<div class="fallback-warn">⚠️ لم تُوجد نتائج في المحافظة المحددة — تم عرض أقرب نتيجة متاحة.</div>`
+      : "";
+
+    // ── Refined question ──
+    const refinedHtml = (data.refined_question && data.refined_question !== data.answer)
+      ? `<div class="refined-q">🔍 السؤال المُعاد صياغته: <em>${escHtml(data.refined_question)}</em></div>`
+      : "";
+
+    // ── Meta row ──
+    const metaParts = [];
+    if (data.latency_ms)     metaParts.push(`<span>⚡ ${data.latency_ms} ms</span>`);
+    if (data.intent)         metaParts.push(`<span>🎯 ${intentLabel(data.intent)}</span>`);
+    if (data.location_used)  metaParts.push(`<span>📍 ${escHtml(data.location_used)}</span>`);
+    if (data.model)          metaParts.push(`<span>🤖 ${escHtml(data.model)}</span>`);
+    const metaHtml = metaParts.length ? `<div class="meta">${metaParts.join("")}</div>` : "";
+
+    const row = document.createElement("div");
+    row.className = "msg-row";
+    row.innerHTML = `
+      <div class="avatar bot">🏛️</div>
+      <div class="bot-content">
+        <div class="bubble bot">${answerHtml}</div>
+        ${fallbackHtml}
+        ${refinedHtml}
+        ${confidenceHtml}
+        ${sources ? `<div class="sources">${sources}</div>` : ""}
+        ${metaHtml}
+      </div>`;
+    messagesEl.appendChild(row);
+    scrollBottom();
+  }
+
+  function appendError(msg) {
+    const el = document.createElement("div");
+    el.className = "error-banner";
+    el.textContent = msg;
+    messagesEl.appendChild(el);
+    scrollBottom();
+  }
+
+  /* ─── Service Detail Modal ─── */
+  function showServiceModal(svc) {
+    document.getElementById("modal-title").textContent = svc.service_name || "تفاصيل الخدمة";
+
+    const docs = Array.isArray(svc.documents)
+      ? svc.documents.map(d => `<span class="modal-tag">📄 ${escHtml(d)}</span>`).join("")
+      : escHtml(String(svc.documents || "—"));
+
+    const locs = Array.isArray(svc.locations) && svc.locations.length
+      ? svc.locations.map(l => `<span class="modal-tag">📍 ${escHtml(l)}</span>`).join("")
+      : "<span style='color:var(--text-muted)'>غير محدد</span>";
+
+    const fees = svc.fees === 0 ? "مجاناً ✅"
+               : svc.fees     ? `${svc.fees} جنيه`
+               : "غير محدد";
+
+    const onlineHtml = svc.online_available
+      ? `<a href="${escHtml(svc.online_url || "#")}" target="_blank" rel="noopener">🌐 ${escHtml(svc.online_url || "متاح أونلاين")}</a>`
+      : `<span style="color:var(--text-muted)">غير متاح أونلاين</span>`;
+
+    document.getElementById("modal-body").innerHTML = `
+      <div class="modal-row">
+        <span class="modal-icon">🏛️</span>
+        <span class="modal-label">الجهة</span>
+        <span class="modal-value">${escHtml(svc.authority || "—")}</span>
+      </div>
+      <div class="modal-row">
+        <span class="modal-icon">💰</span>
+        <span class="modal-label">الرسوم</span>
+        <span class="modal-value">${fees}</span>
+      </div>
+      <div class="modal-row">
+        <span class="modal-icon">⏱️</span>
+        <span class="modal-label">المدة</span>
+        <span class="modal-value">${escHtml(svc.duration || "غير محدد")}</span>
+      </div>
+      <div class="modal-row">
+        <span class="modal-icon">📋</span>
+        <span class="modal-label">المستندات</span>
+        <span class="modal-value">${docs || "—"}</span>
+      </div>
+      <div class="modal-row">
+        <span class="modal-icon">📍</span>
+        <span class="modal-label">المواقع</span>
+        <span class="modal-value">${locs}</span>
+      </div>
+      <div class="modal-row">
+        <span class="modal-icon">🌐</span>
+        <span class="modal-label">أونلاين</span>
+        <span class="modal-value">${onlineHtml}</span>
+      </div>`;
+
+    document.getElementById("modal-overlay").style.display = "flex";
+  }
+
+  function closeModal(e) {
+    if (e.target === document.getElementById("modal-overlay")) closeModalDirect();
+  }
+  function closeModalDirect() {
+    document.getElementById("modal-overlay").style.display = "none";
+  }
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") closeModalDirect();
+  });
+
+  /* ─── Health check on load ─── */
+  async function checkHealth() {
+    try {
+      const r = await fetch(`${API_BASE}/api/health`, { signal: AbortSignal.timeout(4000) });
+      if (!r.ok) throw new Error();
+      statusDot.style.background = "var(--teal)";
+      statusDot.title = "النظام يعمل ✅";
+    } catch {
+      statusDot.style.background = "#f87171";
+      statusDot.style.boxShadow  = "0 0 8px #f87171";
+      statusDot.title = "تعذر الاتصال بالخادم ❌";
+    }
+  }
+  checkHealth();
+
+  /* ─── Send ─── */
+  async function sendMessage() {
+    const text = inputEl.value.trim();
+    if (!text || busy) return;
+
+    if (firstMessage) {
+      document.getElementById("welcome-card")?.remove();
+      document.getElementById("chips")?.remove();
+      firstMessage = false;
+    }
+
+    busy = true;
+    sendBtn.disabled = true;
+    inputEl.value = "";
+    inputEl.style.height = "auto";
+
+    appendUserBubble(text);
+    appendTyping();
+
+    try {
+      const location = locationEl.value || null;
+      const top_k    = Math.min(10, Math.max(1, parseInt(topkEl.value) || 3));
+
+      const resp = await fetch(`${API_BASE}/api/query`, {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ question: text, user_type: "مواطن", top_k, location }),
+      });
+
+      removeTyping();
+
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        appendError(`خطأ ${resp.status}: ${err.detail || "يرجى المحاولة مرة أخرى."}`);
+      } else {
+        appendBotBubble(await resp.json());
+      }
+    } catch (err) {
+      removeTyping();
+      appendError("تعذّر الاتصال بالخادم. تأكد من تشغيل الـ backend على المنفذ 8000.");
+      console.error(err);
+    } finally {
+      busy = false;
+      sendBtn.disabled = false;
+      inputEl.focus();
+    }
+  }
+</script>
+</body>
+</html>
